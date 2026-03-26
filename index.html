@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Банковская карта</title>
+</head>
+<body>
+<script>
+// Создаем контейнер
+const container = document.createElement('div');
+container.style.cssText = 'max-width:900px;margin:0 auto;padding:20px;font-family:Arial,sans-serif';
+
+// Основная область (форма + карта)
+const mainArea = document.createElement('div');
+mainArea.style.cssText = 'display:flex;gap:30px;margin-bottom:30px';
+
+// Форма
+const formSection = document.createElement('div');
+formSection.style.cssText = 'flex:1;background:#fff;padding:20px;border:2px solid #4a90e2;border-radius:8px';
+
+const form = document.createElement('form');
+
+// Поля формы
+const fields = [
+    {id:'bank', label:'Название банка', type:'select', options:['Сбер','Тинькофф','ВТБ','Альфа-Банк']},
+    {id:'system', label:'Платежная система', type:'select', options:['VISA','MasterCard','МИР']},
+    {id:'number', label:'Номер карты (16 цифр)', type:'text', placeholder:'0000 0000 0000 0000', maxlength:19},
+    {id:'holder', label:'Имя держателя', type:'text', placeholder:'Leksa'},
+];
+
+fields.forEach(f => {
+    const group = document.createElement('div');
+    group.style.marginBottom = '15px';
+    
+    const label = document.createElement('label');
+    label.textContent = f.label;
+    label.style.display = 'block';
+    label.style.marginBottom = '5px';
+    
+    let input;
+    if(f.type === 'select') {
+        input = document.createElement('select');
+        input.innerHTML = '<option value="">Выберите</option>' + f.options.map(o => `<option value="${o}">${o}</option>`).join('');
+    } else {
+        input = document.createElement('input');
+        input.type = 'text';
+        if(f.placeholder) input.placeholder = f.placeholder;
+        if(f.maxlength) input.maxLength = f.maxlength;
+    }
+    
+    input.id = f.id;
+    input.style.cssText = 'width:100%;padding:8px;border:1px solid #4a90e2;border-radius:4px';
+    
+    group.appendChild(label);
+    group.appendChild(input);
+    form.appendChild(group);
+});
+
+// Дата (месяц/год)
+const dateRow = document.createElement('div');
+dateRow.style.cssText = 'display:flex;gap:10px;margin-bottom:15px';
+
+const monthGroup = document.createElement('div');
+monthGroup.style.flex = '1';
+monthGroup.innerHTML = '<label style="display:block;margin-bottom:5px">Месяц</label><input id="month" type="text" placeholder="MM" maxlength="2" style="width:100%;padding:8px;border:1px solid #4a90e2;border-radius:4px">';
+
+const yearGroup = document.createElement('div');
+yearGroup.style.flex = '1';
+yearGroup.innerHTML = '<label style="display:block;margin-bottom:5px">Год</label><input id="year" type="text" placeholder="YY" maxlength="2" style="width:100%;padding:8px;border:1px solid #4a90e2;border-radius:4px">';
+
+dateRow.appendChild(monthGroup);
+dateRow.appendChild(yearGroup);
+form.appendChild(dateRow);
+
+// Кнопка
+const btn = document.createElement('button');
+btn.type = 'submit';
+btn.textContent = 'Добавить карту';
+btn.style.cssText = 'width:100%;padding:10px;background:#4a90e2;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:16px';
+form.appendChild(btn);
+formSection.appendChild(form);
+
+// Карта - ИСПРАВЛЕННЫЙ ВАРИАНТ
+const cardPreview = document.createElement('div');
+cardPreview.style.cssText = 'width:320px';
+
+const card = document.createElement('div');
+card.style.cssText = 'width:100%;height:200px;background:#fff;border:3px solid #000;border-radius:15px;padding:15px;position:relative';
+
+// Исправленная структура карты как на изображении
+card.innerHTML = `
+    <div id="previewBank" style="position:absolute;top:10px;left:15px;font-size:24px;color:#21a038;font-weight:bold;font-family:cursive">Сбер</div>
+    <div id="previewNumber" style="position:absolute;top:50px;left:15px;font-size:20px;letter-spacing:3px;color:#666;font-family:monospace">0000 0000 0000 0000</div>
+    <div id="previewHolder" style="position:absolute;bottom:25px;left:15px;font-size:16px;color:#333">Leksa</div>
+    <div id="previewDate" style="position:absolute;bottom:25px;left:120px;font-size:14px;color:#666">03/23</div>
+    <div id="previewSystem" style="position:absolute;bottom:15px;right:15px;font-size:32px;color:#1a1f71;font-weight:bold;font-style:italic;font-family:Arial">VISA</div>
+`;
+
+cardPreview.appendChild(card);
+mainArea.appendChild(formSection);
+mainArea.appendChild(cardPreview);
+
+// Таблица
+const tableSection = document.createElement('div');
+tableSection.style.cssText = 'background:#fff;padding:20px;border:2px solid #9b59b6;border-radius:8px';
+
+const table = document.createElement('table');
+table.style.cssText = 'width:100%;border-collapse:collapse';
+table.innerHTML = `
+    <thead>
+        <tr style="background:#9b59b6;color:#fff">
+            <th style="border:2px solid #9b59b6;padding:10px;text-align:left">Банк</th>
+            <th style="border:2px solid #9b59b6;padding:10px;text-align:left">Система</th>
+            <th style="border:2px solid #9b59b6;padding:10px;text-align:left">Номер карты</th>
+            <th style="border:2px solid #9b59b6;padding:10px;text-align:left">Держатель</th>
+            <th style="border:2px solid #9b59b6;padding:10px;text-align:left">Срок действия</th>
+        </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+`;
+
+tableSection.appendChild(table);
+container.appendChild(mainArea);
+container.appendChild(tableSection);
+document.body.appendChild(container);
+
+// Логика
+const $ = id => document.getElementById(id);
+const updateCard = () => {
+    $('previewBank').textContent = $('bank').value || 'Сбер';
+    $('previewSystem').textContent = $('system').value || 'VISA';
+    $('previewNumber').textContent = $('number').value || '0000 0000 0000 0000';
+    $('previewHolder').textContent = $('holder').value || 'Leksa';
+    $('previewDate').textContent = ($('month').value || '03') + '/' + ($('year').value || '23');
+};
+
+$('number').oninput = e => {
+    e.target.value = e.target.value.replace(/\D/g,'').replace(/(.{4})/g,'$1 ').trim();
+    updateCard();
+};
+
+['bank','system','month','year','holder'].forEach(id => $(id).oninput = updateCard);
+
+form.onsubmit = e => {
+    e.preventDefault();
+    const tbody = $('tableBody');
+    const row = document.createElement('tr');
+    row.style.cssText = 'transition:background 0.2s';
+    row.onmouseover = () => row.style.background = '#f8f4fb';
+    row.onmouseout = () => row.style.background = '';
+    row.innerHTML = `
+        <td style="border:2px solid #9b59b6;padding:10px">${$('bank').value}</td>
+        <td style="border:2px solid #9b59b6;padding:10px">${$('system').value}</td>
+        <td style="border:2px solid #9b59b6;padding:10px">${$('number').value}</td>
+        <td style="border:2px solid #9b59b6;padding:10px">${$('holder').value}</td>
+        <td style="border:2px solid #9b59b6;padding:10px">${$('month').value}/${$('year').value}</td>
+    `;
+    tbody.appendChild(row);
+    form.reset();
+    updateCard();
+};
+
+updateCard();
+</script>
+</body>
+</html>
